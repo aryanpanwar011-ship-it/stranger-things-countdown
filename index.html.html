@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stranger Things Countdown</title>
+<link href="https://fonts.cdnfonts.com/css/itc-benguiat" rel="stylesheet">
+<style>
+html, body { margin:0; padding:0; height:100%; font-family:'ITC Benguiat', serif; overflow:hidden; background:black; color:white; transition: background-image 1s ease-in-out; }
+
+/* INTRO */
+#intro { position:fixed; inset:0; background:#000; display:flex; align-items:center; justify-content:center; flex-direction:column; z-index:15; color:#ff1e1e; }
+#intro h1 { font-size:2.5rem; text-align:center; opacity:0; transform:translateY(-50px); animation:fadeSlide 3s forwards; text-shadow:0 0 10px #ff1e1e,0 0 20px darkred,0 0 30px red; }
+@keyframes fadeSlide { 0%{opacity:0;transform:translateY(-50px);} 50%{opacity:1;transform:translateY(10px);} 100%{opacity:1;transform:translateY(0);} }
+
+/* BACKGROUND */
+body.countdown-active { background: url('https://i.postimg.cc/VNqHj9P9/Walpaper-ST.jpg') no-repeat center center fixed; background-size: cover; animation: bgFadeIn 2s ease-in-out forwards; }
+@keyframes bgFadeIn { from{opacity:0;transform:scale(1.03);} to{opacity:1;transform:scale(1);} }
+.overlay{position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:0;}
+
+/* UPSIDE DOWN FOG */
+.fog{ position:fixed; inset:0; pointer-events:none; z-index:3; }
+.fog-layer{ position:absolute; width:200%; height:200%; background: radial-gradient(circle, rgba(255,0,0,0.05) 0%, rgba(0,0,0,0.95) 100%); animation: floatFog linear infinite; opacity:0.05; top:-50%; left:-50%; }
+@keyframes floatFog { 0%{ transform:translateX(0) translateY(0) rotate(0deg);} 50%{ transform:translateX(20%) translateY(10%) rotate(180deg);} 100%{ transform:translateX(0) translateY(0) rotate(360deg);} }
+
+/* VOLUME + TRAILER BUTTONS */
+.volume-buttons { position:absolute; top:20px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:10px; z-index:12; }
+.volume-buttons .row { display:flex; gap:20px; }
+.volume-buttons button { background: rgba(0,0,0,0.6); border:1px solid #e50914; color:#fff; padding:8px 16px; font-size:16px; border-radius:8px; cursor:pointer; transition:0.3s; font-weight:bold; }
+.volume-buttons button:hover, .volume-buttons button.active { background:#e50914; transform:scale(1.05); }
+#trailerBtn { background: #e50914; color: white; border: none; padding: 10px 20px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; box-shadow: 0 0 15px red, 0 0 25px darkred; transition: 0.3s ease; }
+#trailerBtn:hover { transform: scale(1.05); background: darkred; }
+.credit-text { margin-top: 8px; font-size: 14px; font-family: 'Brush Script MT', cursive; color: #ffe6e6; text-shadow: 0 0 6px rgba(255, 0, 0, 0.7); }
+
+/* MENU */
+nav{position:fixed; top:20px; right:20px; z-index:12;}
+.menu-toggle { position:relative; width:35px; height:30px; cursor:pointer; z-index:20; user-select:none; }
+.menu-toggle span, .menu-toggle::before, .menu-toggle::after { content:''; position:absolute; width:100%; height:4px; background:white; left:0; border-radius:2px; transition: all 0.4s ease; }
+.menu-toggle span { top:50%; transform:translateY(-50%); }
+.menu-toggle::before { top:0; }
+.menu-toggle::after { bottom:0; }
+
+/* OPEN STATE TRIANGLE */
+.menu-toggle.open span { transform: rotate(45deg); top:0; background:#ff1e1e; }
+.menu-toggle.open::before { transform: rotate(-45deg); top:50%; background:#ff1e1e; }
+.menu-toggle.open::after { opacity:0; }
+
+/* MENU LIST */
+nav ul{ list-style:none; margin:10px 0 0; padding:0; display:none; flex-direction:column; background: rgba(0,0,0,0.85); border-radius:10px; transition: all 0.3s ease; opacity:0; transform:translateY(-10px); }
+nav ul.show{ display:flex; opacity:1; transform:translateY(0); }
+nav ul li{ border-bottom:1px solid rgba(255,255,255,0.2);}
+nav ul li:last-child{ border-bottom:none;}
+nav ul li a, nav ul li label{ text-decoration:none; color:#fff; display:block; padding:10px 20px; cursor:pointer; transition:all 0.3s ease; }
+nav ul li a:hover, nav ul li label:hover{ background: rgba(255,0,0,0.9); border-radius:8px; box-shadow:0 0 15px red,0 0 25px darkred; }
+
+/* CONTENT */
+.container{ position:absolute; top:70%; left:50%; transform:translate(-50%,-50%); text-align:center; z-index:10; }
+h1.title{ font-size:3rem; margin:0; color:#ff1e1e; text-shadow:0 0 20px red,0 0 40px darkred; letter-spacing:2px; animation: glow 2s ease-in-out infinite alternate; }
+p.tagline{ font-size:1.5rem; margin:10px 0 30px; color:#ffe6e6; text-shadow:0 0 8px rgba(0,0,0,0.6);}
+.countdown{ display:flex; justify-content:center; gap:30px; }
+.unit-wrapper{ display:flex; flex-direction:column; align-items:center; min-width:70px; }
+.number-container{ position:relative; height:80px; overflow:hidden; }
+.number{ font-size:64px; font-weight:bold; color:#fff; text-shadow:0 0 20px #ff1e1e,0 0 30px darkred,0 0 40px black; display:block; line-height:80px; position:relative; transition: transform 0.4s ease, color 0.3s; }
+.number.animate { transform: rotateX(360deg) scale(1.3); color:#ff1e1e; text-shadow:0 0 25px #ff1e1e, 0 0 40px darkred, 0 0 60px red; animation: glitch 0.3s steps(2,end) 2; }
+.label{ margin-top:8px; font-size:16px; letter-spacing:1px; text-transform:uppercase; }
+.particle{ position:absolute; width:4px; height:4px; background: rgba(255,0,0,0.7); border-radius:50%; animation: floatUp 7s linear infinite; z-index:5; }
+@keyframes floatUp{ from{transform:translateY(110vh) scale(.5);opacity:1;} to{transform:translateY(-10vh) scale(1);opacity:0;} }
+@keyframes glow { from{ text-shadow:0 0 20px #ff1e1e,0 0 40px darkred;} to{ text-shadow:0 0 40px #ff1a1a,0 0 60px darkred;} }
+@media(max-width:600px){ .container{top:65%;} h1.title{font-size:2rem;} .countdown{gap:15px;} .number{font-size:40px; line-height:50px;} .volume-buttons .row {flex-wrap:wrap; gap:10px;} }
+
+/* TRAILER MODAL */
+#trailerModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 30; justify-content: center; align-items: center; }
+.trailer-content { position: relative; width: 80%; max-width: 900px; height: 60vh; background: black; border: 2px solid red; border-radius: 12px; box-shadow: 0 0 30px red; }
+#closeTrailer { position: absolute; top: 10px; right: 20px; font-size: 36px; color: white; cursor: pointer; transition: 0.2s; }
+#closeTrailer:hover { color: #e50914; }
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro"><h1>Hey Nerd! Aryan Panwar welcomes you to the Upside Down.</h1></div>
+
+<!-- OVERLAY -->
+<div class="overlay"></div>
+
+<!-- UPSIDE DOWN FOG -->
+<div class="fog">
+  <div class="fog-layer" style="animation-duration:60s;"></div>
+  <div class="fog-layer" style="animation-duration:80s;"></div>
+  <div class="fog-layer" style="animation-duration:100s;"></div>
+</div>
+
+<!-- VOLUME + TRAILER BUTTONS -->
+<div class="volume-buttons">
+  <div class="row">
+    <button class="active" onclick="setCountdown('2025-11-26T12:30:00',this)">Volume 1</button>
+    <button onclick="setCountdown('2025-12-25T12:30:00',this)">Volume 2</button>
+    <button onclick="setCountdown('2025-12-31T19:30:00',this)">Finale</button>
+  </div>
+  <button id="trailerBtn">🎬 Watch Trailer</button>
+  <div class="credit-text">Created by – Aryan Panwar</div>
+</div>
+
+<!-- MENU -->
+<nav>
+  <div class="menu-toggle" onclick="toggleMenu()"><span></span></div>
+  <ul id="menu">
+    <li><a href="https://www.instagram.com/aryanpanwar45" target="_blank">Contact Me</a></li>
+    <li><label for="imageUpload">Custom Background</label></li>
+    <li><a href="#" onclick="resetBackground(); toggleMenu(); return false;">Back to Default</a></li>
+  </ul>
+</nav>
+<input type="file" id="imageUpload" accept="image/*" multiple style="display:none;">
+
+<!-- CONTENT -->
+<div class="container">
+  <h1 class="title">Stranger Things 5</h1>
+  <p class="tagline">World Turns Upside Down</p>
+  <div class="countdown">
+    <div class="unit-wrapper"><div class="number-container"><span id="days" class="number">00</span></div><span class="label">Days</span></div>
+    <div class="unit-wrapper"><div class="number-container"><span id="hours" class="number">00</span></div><span class="label">Hours</span></div>
+    <div class="unit-wrapper"><div class="number-container"><span id="minutes" class="number">00</span></div><span class="label">Minutes</span></div>
+    <div class="unit-wrapper"><div class="number-container"><span id="seconds" class="number">00</span></div><span class="label">Seconds</span></div>
+  </div>
+</div>
+
+<!-- TRAILER MODAL -->
+<div id="trailerModal">
+  <div class="trailer-content">
+    <span id="closeTrailer">&times;</span>
+    <iframe id="trailerFrame" width="100%" height="100%" src="" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+  </div>
+</div>
+
+<script>
+function toggleMenu(){
+  const menu = document.getElementById('menu');
+  const toggle = document.querySelector('.menu-toggle');
+  menu.classList.toggle('show');
+  toggle.classList.toggle('open'); // triggers triangle animation
+}
+
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    const intro=document.getElementById('intro');
+    intro.style.transition='opacity 1s';
+    intro.style.opacity='0';
+    setTimeout(()=>{
+      intro.style.display='none';
+      document.body.classList.add('countdown-active');
+      document.querySelector('.container').style.top = '70%';
+      createParticles();
+    },1000);
+  },3000);
+});
+
+function createParticles(){
+  document.querySelectorAll('.particle').forEach(p=>p.remove());
+  for(let i=0;i<50;i++){
+    let p=document.createElement('div');
+    p.className='particle';
+    p.style.left=Math.random()*100+'vw';
+    p.style.animationDuration=(5+Math.random()*5)+'s';
+    document.body.appendChild(p);
+  }
+}
+
+let targetDate=new Date("2025-11-26T12:30:00").getTime();
+function setCountdown(dateStr,btn){
+  targetDate=new Date(dateStr).getTime();
+  document.querySelectorAll('.volume-buttons button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+const elements={ days:document.getElementById('days'), hours:document.getElementById('hours'), minutes:document.getElementById('minutes'), seconds:document.getElementById('seconds') };
+
+function animateNumber(el,newVal){
+  if(el.innerText===newVal) return;
+  el.classList.add('animate');
+  setTimeout(()=>el.classList.remove('animate'),500);
+  el.innerText=newVal;
+}
+
+setInterval(()=>{
+  const now=new Date().getTime();
+  const dist=targetDate-now;
+  if(dist<=0){ document.querySelector('.countdown').innerHTML="Released!"; return; }
+  const days=String(Math.floor(dist/(1000*60*60*24))).padStart(2,'0');
+  const hours=String(Math.floor((dist%(1000*60*60*24))/(1000*60*60))).padStart(2,'0');
+  const minutes=String(Math.floor((dist%(1000*60*60))/(1000*60))).padStart(2,'0');
+  const seconds=String(Math.floor((dist%(1000*60))/1000)).padStart(2,'0');
+  animateNumber(elements.days,days);
+  animateNumber(elements.hours,hours);
+  animateNumber(elements.minutes,minutes);
+  animateNumber(elements.seconds,seconds);
+},1000);
+
+/* CUSTOM BACKGROUND SLIDESHOW */
+let customImages=[]; let slideshowIndex=0; let slideshowTimer;
+const defaultImage="https://i.postimg.cc/VNqHj9P9/Walpaper-ST.jpg";
+const imageInput=document.getElementById('imageUpload');
+
+imageInput.addEventListener('change',(e)=>{
+  const files=Array.from(e.target.files).slice(0,5);
+  const uploaded=files.map(f=>URL.createObjectURL(f));
+  customImages=[defaultImage,...uploaded];
+  if(customImages.length) startSlideshow();
+});
+
+function startSlideshow(){
+  clearInterval(slideshowTimer);
+  document.body.style.backgroundImage=`url('${customImages[slideshowIndex]}')`;
+  document.body.style.backgroundSize='cover';
+  document.body.style.backgroundPosition='center';
+  slideshowTimer=setInterval(()=>{
+    slideshowIndex=(slideshowIndex+1)%customImages.length;
+    document.body.style.backgroundImage=`url('${customImages[slideshowIndex]}')`;
+  },5000);
+}
+
+function resetBackground(){
+  clearInterval(slideshowTimer);
+  document.body.style.background=`url('${defaultImage}') no-repeat center center fixed`;
+  document.body.style.backgroundSize='cover';
+  customImages=[];
+  slideshowIndex=0;
+}
+
+// Trailer modal
+const trailerBtn=document.getElementById("trailerBtn");
+const trailerModal=document.getElementById("trailerModal");
+const closeTrailer=document.getElementById("closeTrailer");
+const trailerFrame=document.getElementById("trailerFrame");
+
+trailerBtn.addEventListener("click",()=>{
+  trailerModal.style.display="flex";
+  trailerFrame.src="https://www.youtube.com/embed/iKZyYdwS3Wg?autoplay=1";
+});
+
+closeTrailer.addEventListener("click",()=>{
+  trailerModal.style.display="none";
+  trailerFrame.src="";
+});
+
+window.addEventListener("click",(e)=>{
+  if(e.target===trailerModal){ trailerModal.style.display="none"; trailerFrame.src=""; }
+});
+</script>
+</body>
+</html>
+
